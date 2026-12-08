@@ -1,0 +1,5 @@
+name: Validate template names
+module: src/tmplseek/loaders.py
+base: b6e3dc4
+steps:
+  - run: python check.py validate-names

@@ -1,0 +1,5 @@
+name: Fallback search paths
+module: src/tmplseek/loaders.py
+base: b6e3dc4
+steps:
+  - run: python check.py fallback-paths

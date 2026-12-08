@@ -1,0 +1,5 @@
+name: Remember where a template was found
+module: src/tmplseek/loaders.py
+base: b6e3dc4
+steps:
+  - run: python check.py path-cache

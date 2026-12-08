@@ -1,0 +1,5 @@
+name: Search path priority
+module: src/tmplseek/loaders.py
+base: b6e3dc4
+steps:
+  - run: python check.py path-priority
