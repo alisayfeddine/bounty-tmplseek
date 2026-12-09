@@ -65,7 +65,24 @@ class FileSystemLoader(BaseLoader):
     def __init__(self, searchpath, encoding="utf-8", followlinks=False):
         if isinstance(searchpath, (str, os.PathLike)):
             searchpath = [searchpath]
-        self.searchpath = [os.fspath(path) for path in searchpath]
+        self.searchpath = []
+        for index, entry in enumerate(searchpath):
+            if isinstance(entry, (str, os.PathLike)):
+                path, priority = entry, 0
+            else:
+                try:
+                    path, priority = entry
+                except (TypeError, ValueError):
+                    raise TypeError(
+                        f"search path entry {index} must be a path or a (path, priority) pair"
+                    ) from None
+                if isinstance(priority, bool) or not isinstance(priority, int):
+                    raise TypeError(
+                        f"priority of search path entry {index} must be an int, not {priority!r}"
+                    )
+            self.searchpath.append((priority, index, os.fspath(path)))
+        self.searchpath.sort(key=lambda item: (-item[0], item[1]))
+        self.searchpath = [path for _, _, path in self.searchpath]
         self.encoding = encoding
         self.followlinks = followlinks
 
