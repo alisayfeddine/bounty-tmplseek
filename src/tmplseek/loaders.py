@@ -68,15 +68,27 @@ class FileSystemLoader(BaseLoader):
         self.searchpath = [os.fspath(path) for path in searchpath]
         self.encoding = encoding
         self.followlinks = followlinks
+        self.path_cache = {}
+
+    def clear_cache(self):
+        """Forget every remembered location."""
+        self.path_cache.clear()
 
     def get_source(self, template):
-        segments = split_template_path(template)
-        for root in self.searchpath:
-            filename = os.path.join(root, *segments)
-            if os.path.isfile(filename):
-                break
-        else:
-            raise TemplateNotFound(template)
+        filename = self.path_cache.get(template)
+        if filename is not None and not os.path.isfile(filename):
+            del self.path_cache[template]
+            filename = None
+        if filename is None:
+            segments = split_template_path(template)
+            for root in self.searchpath:
+                candidate = os.path.join(root, *segments)
+                if os.path.isfile(candidate):
+                    filename = candidate
+                    break
+            else:
+                raise TemplateNotFound(template)
+            self.path_cache[template] = filename
 
         with open(filename, encoding=self.encoding) as handle:
             source = handle.read()
