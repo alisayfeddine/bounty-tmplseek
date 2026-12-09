@@ -62,15 +62,18 @@ class FileSystemLoader(BaseLoader):
         loader = FileSystemLoader(["site/templates", "shared/templates"])
     """
 
-    def __init__(self, searchpath, encoding="utf-8", followlinks=False):
+    def __init__(self, searchpath, encoding="utf-8", followlinks=False,
+                 path_transform=None):
         if isinstance(searchpath, (str, os.PathLike)):
             searchpath = [searchpath]
         self.searchpath = [os.fspath(path) for path in searchpath]
         self.encoding = encoding
         self.followlinks = followlinks
+        self.path_transform = path_transform
 
     def get_source(self, template):
-        segments = split_template_path(template)
+        name = self.path_transform(template) if self.path_transform else template
+        segments = split_template_path(name)
         for root in self.searchpath:
             filename = os.path.join(root, *segments)
             if os.path.isfile(filename):
@@ -103,14 +106,16 @@ class FileSystemLoader(BaseLoader):
 class DictLoader(BaseLoader):
     """Load templates from a mapping of name to source text."""
 
-    def __init__(self, mapping):
+    def __init__(self, mapping, path_transform=None):
         self.mapping = mapping
+        self.path_transform = path_transform
 
     def get_source(self, template):
-        if template not in self.mapping:
+        name = self.path_transform(template) if self.path_transform else template
+        if name not in self.mapping:
             raise TemplateNotFound(template)
-        source = self.mapping[template]
-        return source, None, lambda: source == self.mapping.get(template)
+        source = self.mapping[name]
+        return source, None, lambda: source == self.mapping.get(name)
 
     def list_templates(self):
         return sorted(self.mapping)
@@ -119,13 +124,15 @@ class DictLoader(BaseLoader):
 class ChoiceLoader(BaseLoader):
     """Try several loaders in order and use the first that has the template."""
 
-    def __init__(self, loaders):
+    def __init__(self, loaders, path_transform=None):
         self.loaders = list(loaders)
+        self.path_transform = path_transform
 
     def get_source(self, template):
+        name = self.path_transform(template) if self.path_transform else template
         for loader in self.loaders:
             try:
-                return loader.get_source(template)
+                return loader.get_source(name)
             except TemplateNotFound:
                 continue
         raise TemplateNotFound(template)
